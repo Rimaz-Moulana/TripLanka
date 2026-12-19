@@ -1,125 +1,114 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import Calendar from 'lucide-react/icons/calendar';
 import Users from 'lucide-react/icons/users';
 import Briefcase from 'lucide-react/icons/briefcase';
 import Map from 'lucide-react/icons/map';
-import MessageCircle from 'lucide-react/icons/message-circle';
-import Mail from 'lucide-react/icons/mail';
+import ArrowRight from 'lucide-react/icons/arrow-right';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { useAuth } from '@/components/providers/AuthProvider';
 
 const SearchForm = () => {
+  const router = useRouter();
+  const { user } = useAuth();
   const [formData, setFormData] = useState({
-    dates: '',
-    travelers: '',
-    budget: 'Standard ($1000 - $2000)',
-    interest: 'Cultural Heritage'
+    arrivalDate: '',
+    travelers: '2',
+    budget: '$1,000 - $2,500',
+    interest: 'Cultural heritage',
   });
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
-  };
-
-  const generateMessage = () => {
-    return `Hello TripLanka! I would like to plan a trip.\n\nDetails:\n- Dates: ${formData.dates || 'Not specified'}\n- Travelers: ${formData.travelers || 'Not specified'}\n- Budget: ${formData.budget}\n- Interest: ${formData.interest}\n\nPlease let me know the available options.`;
-  };
-
-  const handleWhatsApp = () => {
-    const text = encodeURIComponent(generateMessage());
-    window.open(`https://wa.me/94756001237?text=${text}`, '_blank');
-  };
-
-  const handleEmail = () => {
-    const subject = encodeURIComponent('TripLanka: New Trip Inquiry');
-    const body = encodeURIComponent(generateMessage());
-    window.open(`mailto:hello@triplanka.com?subject=${subject}&body=${body}`);
+  const handlePlan = (e: React.FormEvent) => {
+    e.preventDefault();
+    const qs = new URLSearchParams({
+      arrival: formData.arrivalDate,
+      travelers: formData.travelers,
+      budget: formData.budget,
+      interest: formData.interest,
+    }).toString();
+    if (user) {
+      router.push(`/portal/requests/new?${qs}`);
+    } else {
+      router.push(`/register?next=${encodeURIComponent(`/portal/requests/new?${qs}`)}`);
+    }
   };
 
   return (
     <div className="container mx-auto px-4 relative z-20 -mt-16">
-      <div className="bg-white rounded-[2rem] shadow-2xl p-6 md:p-8 border border-slate-200">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
-          {/* Dates */}
+      <form
+        onSubmit={handlePlan}
+        className="bg-white rounded-[2rem] shadow-2xl p-6 md:p-8 border border-slate-200"
+      >
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-5 items-end">
           <div className="space-y-2">
             <label className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-2">
-              <Calendar className="w-3.5 h-3.5 text-primary" /> Arrival / Departure
+              <Calendar className="w-3.5 h-3.5 text-primary" /> Arrival Date
             </label>
-            <Input 
-              name="dates"
-              value={formData.dates}
-              onChange={handleChange}
-              type="text" 
-              placeholder="e.g. Dec 10 - Dec 20" 
-              className="border border-slate-200 bg-slate-50 rounded-xl focus-visible:ring-primary h-12" 
+            <Input
+              type="date"
+              value={formData.arrivalDate}
+              onChange={(e) => setFormData({ ...formData, arrivalDate: e.target.value })}
+              className="border border-slate-200 bg-slate-50 rounded-xl h-12"
             />
           </div>
 
-          {/* Travelers */}
           <div className="space-y-2">
             <label className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-2">
               <Users className="w-3.5 h-3.5 text-primary" /> Travelers
             </label>
-            <Input 
-              name="travelers"
+            <Input
+              type="number"
+              min={1}
               value={formData.travelers}
-              onChange={handleChange}
-              type="number" 
-              placeholder="Number of persons" 
-              className="border border-slate-200 bg-slate-50 rounded-xl focus-visible:ring-primary h-12" 
+              onChange={(e) => setFormData({ ...formData, travelers: e.target.value })}
+              className="border border-slate-200 bg-slate-50 rounded-xl h-12"
             />
           </div>
 
-          {/* Budget */}
           <div className="space-y-2">
             <label className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-2">
               <Briefcase className="w-3.5 h-3.5 text-primary" /> Budget Range
             </label>
-            <select 
-              name="budget"
+            <select
               value={formData.budget}
-              onChange={handleChange}
-              className="w-full border border-slate-200 bg-slate-50 rounded-xl focus:ring-2 focus:ring-primary h-12 px-3 text-sm outline-none transition-all"
+              onChange={(e) => setFormData({ ...formData, budget: e.target.value })}
+              className="w-full border border-slate-200 bg-slate-50 rounded-xl h-12 px-3 text-sm outline-none"
             >
-              <option>Economy ($500 - $1000)</option>
-              <option>Standard ($1000 - $2000)</option>
-              <option>Luxury ($2000+)</option>
+              <option>$500 - $1,000</option>
+              <option>$1,000 - $2,500</option>
+              <option>$2,500 - $5,000</option>
+              <option>$5,000+ Luxury</option>
             </select>
           </div>
 
-          {/* Interests */}
           <div className="space-y-2">
             <label className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-2">
-              <Map className="w-3.5 h-3.5 text-primary" /> Interests
+              <Map className="w-3.5 h-3.5 text-primary" /> Primary Interest
             </label>
-            <select 
-              name="interest"
+            <select
               value={formData.interest}
-              onChange={handleChange}
-              className="w-full border border-slate-200 bg-slate-50 rounded-xl focus:ring-2 focus:ring-primary h-12 px-3 text-sm outline-none transition-all"
+              onChange={(e) => setFormData({ ...formData, interest: e.target.value })}
+              className="w-full border border-slate-200 bg-slate-50 rounded-xl h-12 px-3 text-sm outline-none"
             >
-              <option>Beach & Relax</option>
-              <option>Cultural Heritage</option>
-              <option>Wildlife Safari</option>
-              <option>Honeymoon</option>
+              <option>Cultural heritage</option>
+              <option>Wildlife</option>
+              <option>Beaches</option>
+              <option>Honeymoon packages</option>
               <option>Adventure</option>
+              <option>Ayurveda and wellness</option>
             </select>
           </div>
 
-          {/* Submit Actions */}
-          <div className="flex flex-col gap-3 justify-end mt-2 lg:mt-0">
-            <Button onClick={handleWhatsApp} className="w-full h-11 rounded-xl text-sm font-bold shadow-md shadow-green-500/20 bg-green-600 hover:bg-green-700 text-white gap-2 transition-all">
-              <MessageCircle className="w-4 h-4" />
-              WhatsApp
-            </Button>
-            <Button onClick={handleEmail} variant="outline" className="w-full h-11 rounded-xl text-sm font-bold gap-2 hover:bg-slate-50 transition-all border-slate-200 text-slate-700">
-              <Mail className="w-4 h-4" />
-              Email
+          <div>
+            <Button type="submit" className="w-full h-12 rounded-xl text-sm font-bold gap-2 shadow-md">
+              Request Custom Quote <ArrowRight className="w-4 h-4" />
             </Button>
           </div>
         </div>
-      </div>
+      </form>
     </div>
   );
 };
